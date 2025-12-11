@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "544366105455",
+    "firebase_url": "https://kalip-7c1c045-default-rtdb.firebaseio.com",
+    "project_id": "kalip-7c1c045",
+    "storage_bucket": "kalip-7c1c045.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:544366105455:android:fc3623e20e142803694e9a",
+        "android_client_info": {
+          "package_name": "kalip.com"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDluqhUgnHDSK_kkYu1pr38v9DlF411AUU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,26 +1,36 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart'; // IMPORTANTE
-import 'package:softgreen/Dise%C3%B1os/SplashScreen.dart';
+import 'package:softgreen/api/firebase.dart';
+import 'package:softgreen/app_router.dart';
 
-import 'package:softgreen/Dise%C3%B1os/pantalla_editar.dart';
-import 'package:softgreen/Dise%C3%B1os/pantalla_perfil.dart';
-
-import 'Diseños/scanner.dart';
-import 'Diseños/2pantalla_acceso.dart';
-import 'Diseños/3pantalla_login.dart';
-import 'Diseños/4pantalla_incio.dart';
-
-import 'Diseños/pantalla_miembros.dart';
-import 'Diseños/pantalla_notificaciones.dart';
-import 'Diseños/pantalla_configuracion.dart';
-import 'Diseños/pantalla_informes.dart';
-import 'Diseños/pantalla_horario.dart';
-import 'Diseños/pantalla_reportes.dart';
-
-import 'theme/app_theme.dart';
+import 'package:forui/forui.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: const FirebaseOptions(
+      // 1. apiKey
+      apiKey: 'AIzaSyDluqhUgnHDSK_kkYu1pr38v9DlF411AUU',
+
+      // 2. appId
+      appId: '1:544366105455:android:fc3623e20e142803694e9a',
+
+      // 3. messagingSenderId
+      messagingSenderId: '544366105455',
+
+      // 4. projectId
+      projectId: 'kalip-7c1c045',
+
+      // 5. storageBucket
+      storageBucket: 'kalip-7c1c045.firebasestorage.app',
+    ),
+  );
+
+  // Inicializar Firebase Messaging
+  await Firebaseinit().initialize();
+
   await initializeDateFormatting('es_CO', null); // Carga meses
 
   runApp(const SoftGreenApp());
@@ -31,26 +41,29 @@ class SoftGreenApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'SoftGreen',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(fontFamily: 'Manrope'),
-      initialRoute: '/',
-      routes: {
-        '/': (context) => const SplashScreen(),
-        '/access': (context) => const Pantalla_acceso(),
-        '/login': (context) => const Pantalla_login(),
-        '/sesion': (context) => const Pantalla_inicio(),
-        '/miembros': (context) => const Pantalla_miembros(),
-        '/perfil': (context) => const Pantalla_perfil(),
-        '/editar': (context) => const Pantalla_editar(),
-        '/scanner': (context) => const ScannerScreen(),
-        '/notificaciones': (context) => const Pantalla_notificaciones(),
-        '/configuracion': (context) => const Pantalla_configuracion(),
-        '/informes': (context) => const Pantalla_informes(),
-        '/horario': (context) => const Pantalla_horario(),
-        '/reportes': (context) => const Pantalla_reportes(),
-      },
+    const Color verdeP = Color.fromRGBO(87, 138, 110, 1);
+    const Color negro = Color.fromRGBO(64, 64, 64, 1);
+    return FAnimatedTheme(
+      data: FThemes.zinc.light, // Tema de Forui
+      child: MaterialApp.router(
+        title: 'SoftGreen',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          primaryColor: verdeP,
+
+          colorScheme: ColorScheme.light(
+            primary: verdeP, // El color principal
+            secondary: negro, // Color secundario/de acento
+            surface: Colors.white,
+            onSurface: negro, // Color del texto/iconos en superficies
+            // Puedes extender esto con más colores
+          ),
+          textTheme: GoogleFonts.manropeTextTheme(Theme.of(context).textTheme),
+        ),
+        
+        routerConfig: appRouter,
+        
+      ),
     );
   }
 }
