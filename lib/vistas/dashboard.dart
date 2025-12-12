@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:softgreen/providers/user_provider.dart';
 import 'package:softgreen/vistas/CreateSectorModal.dart';
 
 class Pantalla_inicios extends StatelessWidget {
@@ -35,16 +37,20 @@ class Pantalla_inicios extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  'Juan Alberto',
-                  style: GoogleFonts.manrope(
-                    textStyle: const TextStyle(
-                      color: Color.fromRGBO(64, 64, 64, 1),
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
+                Consumer<UserProvider>(
+                  builder: (context, provider, child) {
+                    return Text(
+                      provider.user?.nombre ?? 'Usuario',
+                      style: GoogleFonts.manrope(
+                        textStyle: const TextStyle(
+                          color: Color.fromRGBO(64, 64, 64, 1),
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

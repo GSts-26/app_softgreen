@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:softgreen/providers/user_provider.dart';
 import 'package:softgreen/services/auth_service.dart';
 
 class Pantalla_configuracion extends StatelessWidget {
@@ -36,7 +38,11 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.close, size: 30, color: Color.fromRGBO(64, 64, 64, 1)),
+          icon: const Icon(
+            Icons.close,
+            size: 30,
+            color: Color.fromRGBO(64, 64, 64, 1),
+          ),
           onPressed: () {},
         ),
         title: Text(
@@ -79,15 +85,19 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Juan Alberto',
-                          style: GoogleFonts.manrope(
-                            textStyle: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Color.fromRGBO(64, 64, 64, 1),
-                            ),
-                          ),
+                        Consumer<UserProvider>(
+                          builder: (context, provider, child) {
+                            return Text(
+                              provider.user?.nombre ?? 'Usuario',
+                              style: GoogleFonts.manrope(
+                                textStyle: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color.fromRGBO(64, 64, 64, 1),
+                                ),
+                              ),
+                            );
+                          },
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -104,7 +114,11 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
                   ),
 
                   IconButton(
-                    icon: const Icon(Icons.edit, size: 28, color: Color.fromRGBO(87, 138, 110, 1)),
+                    icon: const Icon(
+                      Icons.edit,
+                      size: 28,
+                      color: Color.fromRGBO(87, 138, 110, 1),
+                    ),
                     onPressed: () {
                       context.go('/Pantalla_editar');
                     },
@@ -155,9 +169,9 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
             _buildOption(
               icon: Icons.person_outline,
               title: "Reportes",
-              onTap: () {                          
+              onTap: () {
                 context.go('/reportes');
-},
+              },
               iconColor: Colors.green,
             ),
 
@@ -262,12 +276,17 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
                           ),
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color.fromRGBO(87, 138, 110, 1),
+                              backgroundColor: const Color.fromRGBO(
+                                87,
+                                138,
+                                110,
+                                1,
+                              ),
                             ),
                             onPressed: () async {
                               // Eliminar token
                               await AuthService().logout();
-                              
+
                               // Navegar a login y limpiar stack
                               if (context.mounted) {
                                 context.go('/login');

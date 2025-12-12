@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:softgreen/api/firebase.dart';
 import 'package:softgreen/services/auth_service.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:softgreen/providers/user_provider.dart';
 
 class Pantalla_login extends StatefulWidget {
   const Pantalla_login({super.key});
@@ -13,7 +15,8 @@ class Pantalla_login extends StatefulWidget {
 class Pantalla_LoginState extends State<Pantalla_login> {
   final TextEditingController telefonoController = TextEditingController();
   final TextEditingController contrasenaController = TextEditingController();
-  bool cargando = false;   @override
+  bool cargando = false;
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 247, 246, 246),
@@ -122,20 +125,29 @@ class Pantalla_LoginState extends State<Pantalla_login> {
                           : () async {
                               setState(() => cargando = true); // activa loading
                               final telefono = telefonoController.text.trim();
-                              final contrasena = contrasenaController.text.trim();
+                              final contrasena = contrasenaController.text
+                                  .trim();
                               final auth = AuthService();
 
                               final ok = await auth.login(telefono, contrasena);
                               await Firebaseinit().initialize();
 
-                              setState(() => cargando = false); // desactiva loading
+                              setState(
+                                () => cargando = false,
+                              ); // desactiva loading
 
                               if (ok) {
+                                // Cargar perfil globalmente antes de navegar
+                                await context
+                                    .read<UserProvider>()
+                                    .fetchProfile();
                                 context.go('/home');
                               } else {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
-                                    content: Text("Teléfono o contraseña incorrectos"),
+                                    content: Text(
+                                      "Teléfono o contraseña incorrectos",
+                                    ),
                                   ),
                                 );
                               }

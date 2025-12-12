@@ -7,7 +7,7 @@ import 'package:softgreen/models/response/PerfilResponse.dart';
 import 'package:softgreen/models/response/PerfilUpdate.dart';
 
 class AuthService {
-  final String _baseUrl = Env.apiUrl; 
+  final String _baseUrl = Env.apiUrl;
   final storage = const FlutterSecureStorage();
 
   Future<bool> login(String telefono, String password) async {
@@ -15,20 +15,15 @@ class AuthService {
 
     final response = await http.post(
       url,
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: jsonEncode({
-        "numberPhone": telefono,
-        "pin": password,
-      }),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({"numberPhone": telefono, "pin": password}),
     );
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
 
       final token = data["token"];
-      
+
       // Guardar token de manera segura
       await storage.write(key: "token", value: token);
 
@@ -60,8 +55,8 @@ class AuthService {
       print("Error: ${response.body}");
       return false;
     }
-
   }
+
   Future<PerfilResponse> getProfile() async {
     final url = Uri.parse("$_baseUrl/Auth/perfil");
     final token = await getToken();
@@ -83,7 +78,7 @@ class AuthService {
   }
 
   Future<bool> updateProfile(PerfilUpdate perfilUpdate) async {
-    final url = Uri.parse("$_baseUrl/actualizar");
+    final url = Uri.parse("$_baseUrl/Auth/actualizar");
     final token = await getToken();
 
     final response = await http.put(
@@ -102,7 +97,7 @@ class AuthService {
       return false;
     }
   }
-  
+
   Future<String?> getToken() async {
     return await storage.read(key: "token");
   }

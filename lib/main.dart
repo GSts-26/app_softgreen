@@ -1,5 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:softgreen/providers/user_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart'; // IMPORTANTE
 import 'package:softgreen/api/firebase.dart';
@@ -43,26 +45,30 @@ class SoftGreenApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const Color verdeP = Color.fromRGBO(87, 138, 110, 1);
     const Color negro = Color.fromRGBO(64, 64, 64, 1);
-    return FAnimatedTheme(
-      data: FThemes.zinc.light, // Tema de Forui
-      child: MaterialApp.router(
-        title: 'SoftGreen',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          primaryColor: verdeP,
+    return MultiProvider(
+      providers: [ChangeNotifierProvider(create: (_) => UserProvider())],
+      child: FAnimatedTheme(
+        data: FThemes.zinc.light, // Tema de Forui
+        child: MaterialApp.router(
+          title: 'SoftGreen',
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            primaryColor: verdeP,
 
-          colorScheme: ColorScheme.light(
-            primary: verdeP, // El color principal
-            secondary: negro, // Color secundario/de acento
-            surface: Colors.white,
-            onSurface: negro, // Color del texto/iconos en superficies
-            // Puedes extender esto con más colores
+            colorScheme: ColorScheme.light(
+              primary: verdeP, // El color principal
+              secondary: negro, // Color secundario/de acento
+              surface: Colors.white,
+              onSurface: negro, // Color del texto/iconos en superficies
+              // Puedes extender esto con más colores
+            ),
+            textTheme: GoogleFonts.manropeTextTheme(
+              Theme.of(context).textTheme,
+            ),
           ),
-          textTheme: GoogleFonts.manropeTextTheme(Theme.of(context).textTheme),
+
+          routerConfig: appRouter,
         ),
-        
-        routerConfig: appRouter,
-        
       ),
     );
   }

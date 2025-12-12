@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:softgreen/models/response/reporte_dto.dart';
 import 'package:softgreen/services/ReportService.dart';
@@ -16,43 +17,32 @@ class Pantalla_reportes extends StatefulWidget {
   State<Pantalla_reportes> createState() => _Pantalla_reportesState();
 }
 
+enum ReportViewState { options, list }
+
 class _Pantalla_reportesState extends State<Pantalla_reportes> {
   late ReportService _reportService;
   List<ReporteDto> _reportes = [];
   bool _isLoading = false;
+  ReportViewState _currentState = ReportViewState.options;
 
   @override
   void initState() {
     super.initState();
     _reportService = ReportService();
-    
   }
 
-  void _showReportModal() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => _ReportOptionsModal(
-        onGenerarReporte: () => _navigateToGenerarReporte(context),
-        onUltimosReportes: () => _loadReportes(),
-      ),
-    );
-  }
-
-  void _navigateToGenerarReporte(BuildContext context) {
-    Navigator.pop(context);
+  void _navigateToGenerarReporte() {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const GenerarReporteScreen()),
     );
   }
 
-  Future<void> _loadReportes() async {
-    setState(() => _isLoading = true);
+  Future<void> _showUltimosReportes() async {
+    setState(() {
+      _currentState = ReportViewState.list;
+      _isLoading = true;
+    });
     try {
       final reportes = await _reportService.obtenerMisReportes();
       setState(() {
@@ -61,20 +51,29 @@ class _Pantalla_reportesState extends State<Pantalla_reportes> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
       setState(() => _isLoading = false);
     }
   }
 
+  void _goBackToOptions() {
+    setState(() {
+      _currentState = ReportViewState.options;
+      _reportes = []; // Optional: clear list or keep it cached
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isList = _currentState == ReportViewState.list;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Informes',
+          isList ? 'Últimos informes' : 'Informes',
           style: GoogleFonts.manrope(
             fontSize: 20,
             fontWeight: FontWeight.bold,
@@ -83,117 +82,75 @@ class _Pantalla_reportesState extends State<Pantalla_reportes> {
         ),
         backgroundColor: Colors.white,
         elevation: 0,
-        iconTheme: const IconThemeData(color: negro),
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.close, color: negro),
+          onPressed: () {
+            if (isList) {
+              _goBackToOptions();
+            } else {
+              context.go('/configuracion');
+            }
+          },
+        ),
       ),
-      body: _reportes.isEmpty && !_isLoading
-          ? _buildEmptyState()
-          : _isLoading
-              ? const Center(child: CircularProgressIndicator(color: verdeP))
-              : _buildReportesList(),
+      backgroundColor: Colors.white,
+      body: isList ? _buildReportesView() : _buildOptionsView(),
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.description_outlined, size: 64, color: Colors.grey[300]),
-          const SizedBox(height: 16),
-          Text(
-            'No hay reportes generados',
-            style: GoogleFonts.inter(
-              fontSize: 16,
-              color: gris,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: _showReportModal,
-            icon: const Icon(Icons.add),
-            label: Text(
-              'Generar Reporte',
-              style: GoogleFonts.manrope(fontWeight: FontWeight.bold),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: verdeP,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildReportesList() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: _reportes.map((reporte) {
-        return _ReporteCard(reporte: reporte);
-      }).toList(),
-    );
-  }
-}
-
-class _ReportOptionsModal extends StatelessWidget {
-  final VoidCallback onGenerarReporte;
-  final VoidCallback onUltimosReportes;
-
-  const _ReportOptionsModal({
-    required this.onGenerarReporte,
-    required this.onUltimosReportes,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
+  Widget _buildOptionsView() {
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Informes',
-            style: GoogleFonts.manrope(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: negro,
-            ),
-          ),
-          const SizedBox(height: 32),
           // Opción 1: Generar Informe
           _buildOptionCard(
             icon: Icons.add_circle_outline,
             title: 'Generar informe',
             subtitle: 'Crear así...',
-            onTap: () {
-              onGenerarReporte();
-            },
+            onTap: _navigateToGenerarReporte,
           ),
           const SizedBox(height: 16),
           // Línea divisoria
-          Container(
-            height: 1,
-            color: Colors.grey[300],
-          ),
+          Container(height: 1, color: Colors.grey[300]),
           const SizedBox(height: 16),
           // Opción 2: Últimos Informes
           _buildOptionCard(
             icon: Icons.history,
             title: 'Últimos informes',
             subtitle: 'Mira tus reportes...',
-            onTap: () {
-              Navigator.pop(context);
-              onUltimosReportes();
-            },
+            onTap: _showUltimosReportes,
           ),
-          const SizedBox(height: 24),
         ],
       ),
+    );
+  }
+
+  Widget _buildReportesView() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator(color: verdeP));
+    }
+
+    if (_reportes.isEmpty) {
+      return Center(
+        child: Text(
+          'No hay reportes generados',
+          style: GoogleFonts.inter(
+            fontSize: 16,
+            color: gris,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: _reportes.map((reporte) {
+        return _ReporteCard(reporte: reporte);
+      }).toList(),
     );
   }
 
@@ -270,9 +227,7 @@ class _GenerarReporteScreenState extends State<GenerarReporteScreen> {
   bool _isLoading = false;
 
   // Datos de ejemplo (luego obtener de la API)
-  final Map<int, String> _sectores = {
-    1: 'Tomate'
-  };
+  final Map<int, String> _sectores = {1: 'Tomate'};
 
   @override
   void initState() {
@@ -288,9 +243,9 @@ class _GenerarReporteScreenState extends State<GenerarReporteScreen> {
       lastDate: DateTime.now(),
       builder: (context, child) {
         return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(primary: verdeP),
-          ),
+          data: Theme.of(
+            context,
+          ).copyWith(colorScheme: const ColorScheme.light(primary: verdeP)),
           child: child!,
         );
       },
@@ -308,9 +263,9 @@ class _GenerarReporteScreenState extends State<GenerarReporteScreen> {
       lastDate: DateTime.now(),
       builder: (context, child) {
         return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(primary: verdeP),
-          ),
+          data: Theme.of(
+            context,
+          ).copyWith(colorScheme: const ColorScheme.light(primary: verdeP)),
           child: child!,
         );
       },
@@ -336,23 +291,90 @@ class _GenerarReporteScreenState extends State<GenerarReporteScreen> {
         end: _endDate!,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Reporte generado exitosamente'),
-            backgroundColor: verdeP,
-          ),
+        _mostrarNotificacion(
+          context,
+          'Reporte generado',
+          'El reporte se ha generado exitosamente.',
         );
         Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     } finally {
       setState(() => _isLoading = false);
     }
+  }
+
+  void _mostrarNotificacion(BuildContext context, String title, String body) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.only(top: 10, right: 16, left: 16),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        duration: const Duration(seconds: 4),
+        content: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                spreadRadius: 1,
+                blurRadius: 8,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 4.0, right: 8.0),
+                child: Icon(
+                  Icons.notifications_active,
+                  color: verdeP,
+                  size: 24,
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: Color.fromRGBO(50, 50, 50, 1),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      body,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color.fromRGBO(100, 100, 100, 1),
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -369,8 +391,13 @@ class _GenerarReporteScreenState extends State<GenerarReporteScreen> {
         ),
         backgroundColor: Colors.white,
         elevation: 0,
-        iconTheme: const IconThemeData(color: negro),
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.close, color: negro),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
+      backgroundColor: Colors.white,
       body: Column(
         children: [
           Expanded(
@@ -502,10 +529,7 @@ class _GenerarReporteScreenState extends State<GenerarReporteScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: DropdownButton<int>(
         value: value,
-        hint: Text(
-          hint,
-          style: GoogleFonts.inter(color: Colors.grey[400]),
-        ),
+        hint: Text(hint, style: GoogleFonts.inter(color: Colors.grey[400])),
         isExpanded: true,
         underline: const SizedBox(),
         onChanged: onChanged,
@@ -524,10 +548,7 @@ class _GenerarReporteScreenState extends State<GenerarReporteScreen> {
     );
   }
 
-  Widget _buildDateField({
-    required String label,
-    required VoidCallback onTap,
-  }) {
+  Widget _buildDateField({required String label, required VoidCallback onTap}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -604,10 +625,7 @@ class _ReporteCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   '${DateFormat('dd/MM/yyyy').format(reporte.fechaInicio)} - ${DateFormat('dd/MM/yyyy').format(reporte.fechaFin)}',
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    color: gris,
-                  ),
+                  style: GoogleFonts.inter(fontSize: 12, color: gris),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -636,15 +654,93 @@ class _ReporteCard extends StatelessWidget {
     );
   }
 
-  void _downloadReport(BuildContext context) {
-    // Aquí implementar descarga del PDF usando el reporte.s3Url
+  void _downloadReport(BuildContext context) async {
+    // Simulación de descarga
+    // En un caso real, usar url_launcher para abrir el link o dio para descargar
+    // final url = Uri.parse(reporte.s3Url);
+    // if (await canLaunchUrl(url)) {
+    //   await launchUrl(url);
+    // }
+
+    // Mostrar notificación personalizada
+    _mostrarNotificacion(
+      context,
+      'Descarga iniciada',
+      'El reporte ${reporte.tipoReporte} se está descargando.',
+    );
+
+    // Simular completado
+    await Future.delayed(const Duration(seconds: 2));
+    if (context.mounted) {
+      _mostrarNotificacion(
+        context,
+        'Descarga completada',
+        'El reporte se ha guardado en descargas.',
+      );
+    }
+  }
+
+  void _mostrarNotificacion(BuildContext context, String title, String body) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Descargando: ${reporte.tipoReporte}'),
-        backgroundColor: verdeP,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.only(top: 10, right: 16, left: 16),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        duration: const Duration(seconds: 4),
+        content: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                spreadRadius: 1,
+                blurRadius: 8,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 4.0, right: 8.0),
+                child: Icon(Icons.file_download_done, color: verdeP, size: 24),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: Color.fromRGBO(50, 50, 50, 1),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      body,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color.fromRGBO(100, 100, 100, 1),
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
-    // Usar package: http para descargar
-    // Usar package: path_provider para guardar en el dispositivo
   }
 }
